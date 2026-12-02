@@ -494,7 +494,12 @@ def build_child_source(visitor: HTML5Translator, child: nodes.Node) -> str:
         The HTML source for the given `child`.
     """
     i = len(visitor.body)
+
+    og_func = visitor.encode
+    visitor.encode = escape_html
     child.walkabout(visitor)
+    visitor.encode = og_func
+
     try:
         source = visitor.body.pop(i)
     except IndexError:
