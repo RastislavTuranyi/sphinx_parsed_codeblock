@@ -13,6 +13,9 @@ class MockVisitor:
     def __init__(self, body: list[str]):
         self.body = body
 
+    def encode(self, text):
+        pass
+
 
 class MockNode:
     def __init__(self, contents: list[str]):

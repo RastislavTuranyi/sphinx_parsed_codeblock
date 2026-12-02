@@ -10,7 +10,9 @@ from docutils.nodes import literal_block
 from pygments.formatters.html import HtmlFormatter
 
 try:
-    from pygments.util import html_escape as escape_html
+    from pygments.util import html_escape
+    def escape_html(val):
+        return html_escape(val, False)
 except ImportError:
     from pygments.formatters.html import escape_html
 
@@ -250,7 +252,6 @@ class MarkupHtmlFormatter(HtmlFormatter):
                 LOGGER.warning('sphinx-parsed-codeblock: '
                                'Could not resolve markup and syntax highlighting (sphinx and '
                                'pygments do not match); this line will be stripped of sphinx markup'
-                               'will probably cause much of the markup from a code-block '
                                ' (this is likely a bug)')
                 return None
         return new_line
@@ -492,7 +493,12 @@ def build_child_source(visitor: HTML5Translator, child: nodes.Node) -> str:
         The HTML source for the given `child`.
     """
     i = len(visitor.body)
+
+    og_func = visitor.encode
+    visitor.encode = escape_html
     child.walkabout(visitor)
+    visitor.encode = og_func
+
     try:
         source = visitor.body.pop(i)
     except IndexError:
