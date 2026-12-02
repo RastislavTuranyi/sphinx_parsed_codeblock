@@ -456,7 +456,6 @@ def parse_complex_sphinx_source(source: str, matches: list[str]) -> tuple[str, s
         result = next(re.finditer(r'<span.*</span>', source))
         return source[:result.start()], source[result.end():]
     except StopIteration:
-        print('ISSUE', source, '||',  matches)
         LOGGER.warning(f'sphinx-parsed-codeblock: '
                        f'Sphinx HTML render of the "{"".join(matches)}" line could not be '
                        f'interpreted; markup ignored.')
