@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 import re
 from typing import Generator, IO, TYPE_CHECKING
 
@@ -14,7 +13,7 @@ try:
 except ImportError:
     from pygments.formatters.html import escape_html
 
-from sphinx.directives.code import CodeBlock, container_wrapper
+from sphinx.directives.code import CodeBlock
 from sphinx.util import logging
 
 
@@ -463,16 +462,6 @@ def parse_complex_sphinx_source(source: str, matches: list[str]) -> tuple[str, s
 
 class parsed_code_block(literal_block):
     """Custom node for the parsed code-block - a subclass of `docutils.nodes.literal_block`"""
-    def protect_children(self):
-        """
-        Creates a deep copy of children in a new, otherwise unused variable.
-
-        This is necessary for the children not to get deleted by sphinx/docutils when `parsed_code_block` is wrapped in
-        `docutils.nodes.container` when the ``caption`` is set.
-
-        The copy is not actually used, but its mere presence fixes the issue.
-        """
-        self._protected_children = deepcopy(self.children)
 
 
 def build_child_source(visitor: HTML5Translator, child: nodes.Node) -> str:
@@ -557,29 +546,24 @@ def depart_parsed_code_block(self, node: parsed_code_block) -> None:
 class ParsedCodeBlock(CodeBlock):
     def run(self) -> list[nodes.Node]:
         text_nodes, messages = self.state.inline_text('\n'.join(self.content), self.lineno)
-        node = super().run()[0]
-
-        caption = self.options.get('caption')
-        if caption:
-            for child in node.children:
-                if not isinstance(child, nodes.caption):
-                    node = child
-                    break
-            else:
-                LOGGER.warning('sphinx-parsed-codeblock: '
-                               'parsed-code-block could not be created because of an issue '
-                               'with the caption; defaulting to the parsed-literal behaviour (this '
-                               'may be a bug)')
-                return [node]
+        result = super().run()
+        wrapper = result[0]
+        node = wrapper
+        if isinstance(wrapper, nodes.container):
+            node = next((child for child in wrapper if isinstance(child, literal_block)), None)
+        if not isinstance(node, literal_block):
+            return result  # Preserve Sphinx's diagnostic for invalid directive options.
 
         custom_node = parsed_code_block('', '')
         custom_node.__dict__ = node.__dict__
         custom_node.children = []
         custom_node.extend(text_nodes)
 
-        if caption:
-            custom_node.protect_children()  # Necessary to work with the container
-            custom_node = container_wrapper(self, custom_node, caption)
+        if isinstance(wrapper, nodes.container):
+            # CodeBlock already registered the :name: target on this wrapper.
+            # Re-wrapping would detach the target and parse the caption twice.
+            wrapper.replace(node, custom_node)
+            return result
 
         return [custom_node]
 

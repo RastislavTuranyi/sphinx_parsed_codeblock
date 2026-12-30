@@ -107,7 +107,6 @@ Sphinx Parsed Code-Block
     :lineno-start: 5
     :emphasize-lines: 4,13
     :caption: test
-    :name: test-code-block
 
     test:
         strings:
