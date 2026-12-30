@@ -74,3 +74,25 @@ def test_integration_html(app, status):
 
     assert expected != []
     assert result == expected
+
+
+@pytest.mark.sphinx("html", testroot="integration")
+def test_caption_keeps_named_target_and_inline_markup(app):
+    (Path(app.srcdir) / 'test.rst').write_text("""\
+Named example
+=============
+
+See :ref:`the example <sample>`.
+
+.. parsed-code-block:: yaml
+    :caption: A *caption*
+    :name: sample
+
+    hello: **world**
+""", encoding='utf-8')
+    app.build()
+    html = (Path(app.outdir) / 'test.html').read_text(encoding='utf-8')
+    assert html.count('id="sample"') == 1
+    assert 'class="reference internal" href="#sample"' in html
+    assert '<em>caption</em>' in html
+    assert '<strong>world</strong>' in html
